@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formulario Demo con Ubicación</title>
+  <style>
+    :root {
+      --azul: #2563eb;
+      --azul-osc: #1d4ed8;
+      --gris: #64748b;
+      --borde: #e2e8f0;
+      --ok: #16a34a;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.06);
+      padding: 28px;
+      height: fit-content;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .sub { color: var(--gris); font-size: .9rem; margin-bottom: 24px; }
+    label { display: block; font-weight: 600; font-size: .9rem; margin: 18px 0 6px; }
+    input[type=text], input[type=email], select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--azul); }
+    .geo-box {
+      margin: 22px 0;
+      padding: 16px;
+      border: 1px dashed var(--borde);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .geo-box .title { font-weight: 600; font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+    .geo-status { font-size: .85rem; color: var(--gris); margin-top: 8px; }
+    .geo-status.ok { color: var(--ok); }
+    .geo-status.err { color: var(--error); }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-geo { background: #e2e8f0; color: #0f172a; margin-top: 12px; }
+    .btn-geo:hover { background: #cbd5e1; }
+    .btn-send { background: var(--azul); color: #fff; margin-top: 26px; }
+    .btn-send:hover { background: var(--azul-osc); }
+    .btn-send:disabled { background: #94a3b8; cursor: not-allowed; }
+    #resultado { margin-top: 18px; text-align: center; font-weight: 600; }
+    .coords { font-family: monospace; font-size: .85rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Formulario Demo 📍</h1>
+    <p class="sub">Prueba de captura de ubicación con GitHub Pages.</p>
+
+    <form id="form">
+      <label for="nombre">Tu nombre</label>
+      <input type="text" id="nombre" name="nombre" placeholder="Ej. Ana Torres" required>
+
+      <label for="color">Color favorito</label>
+      <select id="color" name="color" required>
+        <option value="">Selecciona una opción…</option>
+        <option>Azul</option>
+        <option>Rojo</option>
+        <option>Verde</option>
+        <option>Otro</option>
+      </select>
+
+      <div class="geo-box">
+        <div class="title">📍 Tu ubicación</div>
+        <div class="geo-status" id="geoStatus">Aún no capturada.</div>
+        <div class="coords" id="coords"></div>
+        <button type="button" class="btn-geo" id="btnGeo">Detectar mi ubicación</button>
+        <input type="hidden" id="lat" name="lat">
+        <input type="hidden" id="lng" name="lng">
+        <input type="hidden" id="precision" name="precision">
+      </div>
+
+      <button type="submit" class="btn-send" id="btnSend">Enviar</button>
+      <div id="resultado"></div>
+    </form>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwAbwi9d6uZc2CwyhOHRWIg9yBETV_ChYxniRHUbAhtgFd5iTihnAX-sm3feucC8smY/exec";
+
+    const btnGeo = document.getElementById("btnGeo");
+    const geoStatus = document.getElementById("geoStatus");
+    const coords = document.getElementById("coords");
+
+    btnGeo.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        geoStatus.textContent = "Tu navegador no soporta geolocalización.";
+        geoStatus.className = "geo-status err";
+        return;
+      }
+      geoStatus.textContent = "Solicitando permiso…";
+      geoStatus.className = "geo-status";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          document.getElementById("lat").value = latitude;
+          document.getElementById("lng").value = longitude;
+          document.getElementById("precision").value = Math.round(accuracy);
+          geoStatus.textContent = "✓ Ubicación capturada";
+          geoStatus.className = "geo-status ok";
+          coords.innerHTML = `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}` +
+            `<br>Precisión aprox: ${Math.round(accuracy)} m` +
+            `<br><a href="https://maps.google.com/?q=${latitude},${longitude}" target="_blank">Ver en Google Maps</a>`;
+        },
+        (err) => {
+          geoStatus.className = "geo-status err";
+          if (err.code === 1) geoStatus.textContent = "Permiso denegado. No se pudo obtener la ubicación.";
+          else if (err.code === 2) geoStatus.textContent = "Ubicación no disponible.";
+          else geoStatus.textContent = "Se agotó el tiempo de espera.";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btnSend = document.getElementById("btnSend");
+      const resultado = document.getElementById("resultado");
+      const form = e.target;
+
+      if (!form.lat.value) {
+        resultado.textContent = "Primero detecta tu ubicación 📍";
+        resultado.style.color = "#dc2626";
+        return;
+      }
+
+      btnSend.disabled = true;
+      btnSend.textContent = "Enviando…";
+      resultado.textContent = "";
+
+      const datos = {
+        nombre: form.nombre.value,
+        color: form.color.value,
+        lat: form.lat.value,
+        lng: form.lng.value,
+        precision: form.precision.value
+      };
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(datos)
+        });
+        resultado.textContent = "✓ ¡Enviado! Revisa tu Google Sheet.";
+        resultado.style.color = "#16a34a";
+        form.reset();
+        geoStatus.textContent = "Aún no capturada.";
+        geoStatus.className = "geo-status";
+        coords.innerHTML = "";
+      } catch (err) {
+        resultado.textContent = "Error al enviar. Revisa la URL del Apps Script.";
+        resultado.style.color = "#dc2626";
+      } finally {
+        btnSend.disabled = false;
+        btnSend.textContent = "Enviar";
+      }
+    });
+  </script>
+</body>
+</html>
