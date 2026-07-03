@@ -77,7 +77,7 @@
 <body>
   <div class="card">
     <h1>Formulario Demo 📍</h1>
-    <p class="sub">Prueba de captura de ubicación con GitHub Pages.</p>
+    <p class="sub">Al abrir, se solicita tu ubicación automáticamente.</p>
 
     <form id="form">
       <label for="nombre">Tu nombre</label>
@@ -94,9 +94,9 @@
 
       <div class="geo-box">
         <div class="title">📍 Tu ubicación</div>
-        <div class="geo-status" id="geoStatus">Aún no capturada.</div>
+        <div class="geo-status" id="geoStatus">Detectando ubicación…</div>
         <div class="coords" id="coords"></div>
-        <button type="button" class="btn-geo" id="btnGeo">Detectar mi ubicación</button>
+        <button type="button" class="btn-geo" id="btnGeo">Volver a detectar mi ubicación</button>
         <input type="hidden" id="lat" name="lat">
         <input type="hidden" id="lng" name="lng">
         <input type="hidden" id="precision" name="precision">
@@ -114,13 +114,13 @@
     const geoStatus = document.getElementById("geoStatus");
     const coords = document.getElementById("coords");
 
-    btnGeo.addEventListener("click", () => {
+    function capturarUbicacion() {
       if (!navigator.geolocation) {
         geoStatus.textContent = "Tu navegador no soporta geolocalización.";
         geoStatus.className = "geo-status err";
         return;
       }
-      geoStatus.textContent = "Solicitando permiso…";
+      geoStatus.textContent = "Solicitando permiso de ubicación…";
       geoStatus.className = "geo-status";
 
       navigator.geolocation.getCurrentPosition(
@@ -137,13 +137,16 @@
         },
         (err) => {
           geoStatus.className = "geo-status err";
-          if (err.code === 1) geoStatus.textContent = "Permiso denegado. No se pudo obtener la ubicación.";
+          if (err.code === 1) geoStatus.textContent = "Permiso denegado. Actívalo en el 🔒 de la barra y usa el botón de abajo.";
           else if (err.code === 2) geoStatus.textContent = "Ubicación no disponible.";
-          else geoStatus.textContent = "Se agotó el tiempo de espera.";
+          else geoStatus.textContent = "Se agotó el tiempo de espera. Usa el botón de abajo.";
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
-    });
+    }
+
+    btnGeo.addEventListener("click", capturarUbicacion);
+    window.addEventListener("load", capturarUbicacion);
 
     document.getElementById("form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -152,7 +155,7 @@
       const form = e.target;
 
       if (!form.lat.value) {
-        resultado.textContent = "Primero detecta tu ubicación 📍";
+        resultado.textContent = "Aún no hay ubicación. Usa el botón 'Volver a detectar' 📍";
         resultado.style.color = "#dc2626";
         return;
       }
@@ -179,9 +182,8 @@
         resultado.textContent = "✓ ¡Enviado! Revisa tu Google Sheet.";
         resultado.style.color = "#16a34a";
         form.reset();
-        geoStatus.textContent = "Aún no capturada.";
-        geoStatus.className = "geo-status";
         coords.innerHTML = "";
+        capturarUbicacion();
       } catch (err) {
         resultado.textContent = "Error al enviar. Revisa la URL del Apps Script.";
         resultado.style.color = "#dc2626";
